@@ -1,0 +1,20 @@
+<div class="flex h-dvh overflow-hidden bg-paper text-ink">
+  <a href="#quadro" class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-card focus:px-3 focus:py-2">Ir para o quadro</a>
+  @if (store.sidebarOpen()) {
+    <button type="button" class="fixed inset-0 z-30 bg-ink/40 md:hidden" aria-label="Fechar painel" (click)="store.setSidebarOpen(false)"></button>
+  }
+  <app-sidebar />
+  <main class="flex min-w-0 flex-1 flex-col">
+    <app-board-header />
+    <app-board-canvas />
+  </main>
+  @if (store.opened()) {
+    <app-card-dialog />
+  }
+  @if (store.labelsOpen()) {
+    <app-label-dialog />
+  }
+  @if (store.confirm()) {
+    <app-confirm-dialog />
+  }
+</div>
