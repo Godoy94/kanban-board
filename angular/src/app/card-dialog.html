@@ -1,0 +1,68 @@
+@if (store.opened(); as opened) {
+  <div class="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" (mousedown)="store.closeCard()">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="card-dialog-title"
+      class="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-card p-4 shadow-pop sm:max-w-lg sm:rounded-3xl sm:p-6"
+      (mousedown)="$event.stopPropagation()"
+      (keydown)="onKeydown($event)"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <p id="card-dialog-title" class="font-display text-xl font-semibold">Cartão</p>
+        <button type="button" class="inline-flex h-11 w-11 items-center justify-center rounded-xl hover:bg-paper" aria-label="Fechar" (click)="store.closeCard()">
+          <app-icon name="close" />
+        </button>
+      </div>
+      <label class="mt-4 block text-sm font-medium" for="card-title-input">Título</label>
+      <input id="card-title-input" [value]="title()" (input)="onTitle($event)" (blur)="restoreTitle()" class="mt-1 h-11 w-full rounded-xl border border-line bg-paper px-3 text-sm" />
+      <label class="mt-4 block text-sm font-medium" for="card-description-input">Descrição</label>
+      <textarea id="card-description-input" [value]="description()" rows="4" (input)="onDescription($event)" class="mt-1 w-full rounded-xl border border-line bg-paper px-3 py-2 text-sm"></textarea>
+      <fieldset class="mt-4">
+        <legend class="text-sm font-medium">Prioridade</legend>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+          @for (priority of priorities; track priority) {
+            <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm" [class]="opened.card.priority === priority ? 'border-accent bg-accent-soft' : 'border-line'">
+              <input type="radio" name="prioridade" [value]="priority" [checked]="opened.card.priority === priority" (change)="setPriority(priority)" />
+              {{ priorityLabel[priority] }}
+            </label>
+          }
+        </div>
+      </fieldset>
+      <label class="mt-4 block text-sm font-medium" for="card-due-input">Entrega</label>
+      <div class="mt-1 flex gap-2">
+        <input id="card-due-input" type="date" [value]="opened.card.dueDate ?? ''" (input)="onDue($event)" class="h-11 min-w-0 flex-1 rounded-xl border border-line bg-paper px-3 text-sm" />
+        <button type="button" class="inline-flex h-11 items-center rounded-xl px-3 text-sm" (click)="store.updateCard(opened.card.id, { dueDate: null })">Remover data</button>
+      </div>
+      <fieldset class="mt-4">
+        <legend class="text-sm font-medium">Etiquetas</legend>
+        <div class="mt-2 flex flex-wrap gap-2">
+          @if (store.board().labels.length === 0) {
+            <p class="text-sm text-muted">Este quadro não tem etiquetas.</p>
+          }
+          @for (label of store.board().labels; track label.id) {
+            <button type="button" [attr.aria-pressed]="opened.card.labelIds.includes(label.id)" class="inline-flex h-9 items-center gap-2 rounded-full border px-3 text-sm" [class]="opened.card.labelIds.includes(label.id) ? 'border-accent bg-accent-soft' : 'border-line'" (click)="toggleLabel(label.id)">
+              <span class="h-2.5 w-2.5 rounded-full" [class]="'label-' + label.color"></span>
+              {{ label.name }}
+              <span class="sr-only">{{ colorLabel[label.color] }}</span>
+            </button>
+          }
+        </div>
+      </fieldset>
+      <label class="mt-4 block text-sm font-medium" for="card-move-input">Mover para</label>
+      <select id="card-move-input" class="mt-1 h-11 w-full rounded-xl border border-line bg-paper px-3 text-sm" (change)="onMove($event)">
+        @for (column of store.board().columns; track column.id) {
+          <option [value]="column.id" [selected]="column.id === opened.columnId">{{ column.title }}</option>
+        }
+      </select>
+      <div class="mt-6 flex items-center justify-between gap-3">
+        <button type="button" class="inline-flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-danger" (click)="store.requestDeleteCard(opened.card.id)">
+          <app-icon name="trash" />
+          Excluir cartão
+        </button>
+        <button type="button" class="inline-flex h-11 items-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink" (click)="store.closeCard()">Concluir</button>
+      </div>
+      <p class="sr-only">Etiquetas deste cartão: {{ resolveLabels(opened.card, store.board().labels).length ? '' : 'nenhuma' }}</p>
+    </div>
+  </div>
+}

@@ -1,0 +1,136 @@
+<div id="quadro" class="board-surface scroller min-h-0 flex-1 overflow-auto">
+  <div
+    class="flex h-full min-h-full w-max items-stretch gap-3 px-3 py-3 md:px-5"
+    cdkDropList
+    cdkDropListOrientation="horizontal"
+    (cdkDropListDropped)="dropColumn($event)"
+  >
+    @for (column of store.board().columns; track column.id; let index = $index) {
+      <section
+        class="flex max-h-full w-[280px] shrink-0 flex-col rounded-2xl bg-column md:w-[300px]"
+        cdkDrag
+        cdkDragLockAxis="x"
+        cdkDragPreviewContainer="global"
+        [cdkDragDisabled]="store.filtering()"
+        [cdkDragStartDelay]="dragDelay"
+      >
+        <div class="flex items-center gap-1 px-2 pt-2">
+          <button
+            type="button"
+            cdkDragHandle
+            class="column-handle inline-flex h-11 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-card disabled:opacity-40"
+            [attr.aria-label]="'Arrastar coluna ' + column.title"
+            [disabled]="store.filtering()"
+          >
+            <app-icon name="grip" />
+          </button>
+          @if (editingId() === column.id) {
+            <form class="min-w-0 flex-1" (submit)="commitColumn(column.id); $event.preventDefault()">
+              <input
+                [value]="editingTitle()"
+                (input)="onEditingTitle($event)"
+                (blur)="commitColumn(column.id)"
+                (keydown)="cancelEdit($event)"
+                autofocus
+                [attr.aria-label]="'Nome da coluna ' + column.title"
+                class="h-10 w-full rounded-lg border border-line bg-card px-2 text-sm font-semibold"
+              />
+            </form>
+          } @else {
+            <button type="button" class="min-w-0 flex-1 truncate rounded-lg px-1 text-left font-semibold" (click)="startEdit(column)">
+              <span class="mr-2 font-display text-xs font-medium text-muted">{{ columnIndexLabel(index) }}</span>
+              {{ column.title }}
+            </button>
+          }
+          <span class="rounded-full bg-card px-2 py-0.5 text-xs text-muted">{{ column.cards.length }}</span>
+          <details class="relative">
+            <summary class="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-card" [attr.aria-label]="'Ações da coluna ' + column.title">
+              <app-icon name="more" />
+            </summary>
+            <div class="absolute right-0 z-20 mt-1 w-56 rounded-xl border border-line bg-card p-1 shadow-pop">
+              <button type="button" class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm hover:bg-paper" (click)="closeMenu($event); startEdit(column)">Renomear</button>
+              <button type="button" class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm hover:bg-paper disabled:opacity-40" [disabled]="index === 0" (click)="closeMenu($event); store.moveColumnBy(index, -1)">Mover para a esquerda</button>
+              <button type="button" class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm hover:bg-paper disabled:opacity-40" [disabled]="index === store.board().columns.length - 1" (click)="closeMenu($event); store.moveColumnBy(index, 1)">Mover para a direita</button>
+              <button type="button" class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-danger hover:bg-paper" (click)="closeMenu($event); store.requestDeleteColumn(column.id)">Excluir coluna</button>
+            </div>
+          </details>
+        </div>
+        <div
+          class="scroller flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 py-2"
+          cdkDropList
+          [id]="column.id"
+          [cdkDropListData]="column.cards"
+          [cdkDropListConnectedTo]="listIds()"
+          (cdkDropListDropped)="dropCard($event)"
+        >
+          @for (card of shown(column); track card.id) {
+            <article class="rounded-xl border border-line bg-card shadow-card" cdkDrag [cdkDragDisabled]="store.filtering()" cdkDragPreviewContainer="global" [cdkDragStartDelay]="dragDelay">
+              @if (resolveLabels(card, store.board().labels).length) {
+                <div class="flex gap-1 px-2 pt-2">
+                  @for (label of resolveLabels(card, store.board().labels); track label.id) {
+                    <span class="h-1.5 flex-1 rounded-full" [class]="'label-' + label.color" [attr.title]="label.name"></span>
+                  }
+                </div>
+              }
+              <div class="flex items-start">
+                <button type="button" cdkDragHandle class="card-handle mt-1 inline-flex h-11 w-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-paper-deep hover:text-ink disabled:opacity-40" [attr.aria-label]="'Arrastar cartão ' + card.title" [disabled]="store.filtering()">
+                  <app-icon name="grip" />
+                </button>
+                <button type="button" class="min-w-0 flex-1 rounded-lg px-1 py-1 text-left" [attr.aria-label]="'Abrir cartão ' + card.title" (click)="store.openCard(card.id)">
+                  <span class="block px-1 pt-1 font-medium leading-snug">{{ card.title }}</span>
+                  @if (card.description) {
+                    <span class="mt-1 line-clamp-2 block px-1 text-sm leading-5 text-muted">{{ card.description }}</span>
+                  }
+                  <span class="mt-2 flex flex-wrap items-center gap-1.5 px-1 pb-2">
+                    <span class="prio" [class]="'prio-' + card.priority">{{ priorityLabel[card.priority] }}</span>
+                    @if (card.dueDate && dueTone(card.dueDate, store.today) !== 'none') {
+                      <span class="due-pill" [class]="'due-' + dueTone(card.dueDate, store.today)">
+                        <app-icon name="calendar" />
+                        {{ dueTone(card.dueDate, store.today) === 'overdue' ? 'Atrasado · ' + formatDueLabel(card.dueDate) : formatDueLabel(card.dueDate) }}
+                      </span>
+                    }
+                  </span>
+                </button>
+              </div>
+            </article>
+          }
+          @if (shown(column).length === 0) {
+            <p class="px-2 py-6 text-center text-sm text-muted">{{ store.filtering() ? 'Nada por aqui' : 'Nenhum cartão ainda' }}</p>
+          }
+        </div>
+        <div class="px-2 pb-2">
+          @if (addingId() !== column.id) {
+            <button type="button" class="inline-flex h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium text-muted hover:bg-card hover:text-ink" (click)="addingId.set(column.id); cardTitle.set('')">
+              <app-icon name="plus" />
+              Adicionar cartão
+            </button>
+          } @else {
+            <form (submit)="submitCard(column.id); $event.preventDefault()">
+              <label class="sr-only" [attr.for]="'card-' + column.id">Título do cartão</label>
+              <input [id]="'card-' + column.id" [value]="cardTitle()" (input)="onCardTitle($event)" autofocus placeholder="Título do cartão" class="h-11 w-full rounded-xl border border-line bg-card px-3 text-sm" />
+              <div class="mt-2 flex gap-2">
+                <button type="submit" class="inline-flex h-10 items-center rounded-xl bg-accent px-3 text-sm font-semibold text-accent-ink">Adicionar</button>
+                <button type="button" class="inline-flex h-10 items-center rounded-xl px-3 text-sm" (click)="addingId.set(null); cardTitle.set('')">Cancelar</button>
+              </div>
+            </form>
+          }
+        </div>
+      </section>
+    }
+    @if (!creating()) {
+      <button type="button" class="flex h-12 w-[280px] shrink-0 items-center justify-center gap-2 self-start rounded-2xl border border-dashed border-line bg-card/60 text-sm font-semibold text-muted hover:text-ink md:w-[300px]" (click)="creating.set(true)">
+        <app-icon name="plus" />
+        Nova coluna
+      </button>
+    } @else {
+      <form class="w-[280px] shrink-0 self-start rounded-2xl border border-line bg-card p-3 md:w-[300px]" (submit)="submitColumn(); $event.preventDefault()">
+        <label class="text-sm font-medium" for="nova-coluna">Nome da coluna</label>
+        <input id="nova-coluna" [value]="columnTitle()" (input)="onColumnTitle($event)" autofocus class="mt-2 h-11 w-full rounded-xl border border-line bg-paper px-3 text-sm" />
+        <div class="mt-2 flex gap-2">
+          <button type="submit" class="inline-flex h-11 items-center rounded-xl bg-accent px-3 text-sm font-semibold text-accent-ink">Adicionar coluna</button>
+          <button type="button" class="inline-flex h-11 items-center rounded-xl px-3 text-sm" (click)="creating.set(false); columnTitle.set('')">Cancelar</button>
+        </div>
+      </form>
+    }
+  </div>
+</div>
