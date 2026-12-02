@@ -14,7 +14,6 @@ export class CardDialog {
   protected readonly priorities = PRIORITIES;
   protected readonly priorityLabel = PRIORITY_LABEL;
   protected readonly colorLabel = LABEL_COLOR_LABEL;
-  protected readonly resolveLabels = resolveLabels;
   protected readonly title = signal('');
   protected readonly description = signal('');
   private loadedId = '';
@@ -77,6 +76,13 @@ export class CardDialog {
     const card = this.store.opened()?.card;
     if (!card) return;
     this.store.moveCardToColumn(card.id, (event.target as HTMLSelectElement).value);
+  }
+
+  protected labelSummary(): string {
+    const opened = this.store.opened();
+    if (!opened) return 'nenhuma';
+    const names = resolveLabels(opened.card, this.store.board().labels).map((label) => label.name);
+    return names.length > 0 ? names.join(', ') : 'nenhuma';
   }
 
   protected onKeydown(event: KeyboardEvent) {

@@ -62,7 +62,7 @@
         </button>
         <button type="button" class="inline-flex h-11 items-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink" (click)="store.closeCard()">Concluir</button>
       </div>
-      <p class="sr-only">Etiquetas deste cartão: {{ resolveLabels(opened.card, store.board().labels).length ? '' : 'nenhuma' }}</p>
+      <p class="sr-only">Etiquetas deste cartão: {{ labelSummary() }}.</p>
     </div>
   </div>
 }

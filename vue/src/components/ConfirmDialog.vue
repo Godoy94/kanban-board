@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useBoard } from '../composables/useBoard';
 import { trapTab } from '../ui/a11y';
 
 const { confirm, acceptConfirm, cancelConfirm } = useBoard();
 const dialogRef = ref<HTMLDivElement | null>(null);
 
-onMounted(() => {
+watch(confirm, (value) => {
+  if (!value) return;
   window.setTimeout(() => document.getElementById('confirm-cancel')?.focus(), 0);
 });
 

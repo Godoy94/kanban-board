@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { AfterViewInit, Component, inject } from '@angular/core';
 import { BoardStore } from './core/board-store';
 import { trapTab } from './ui/a11y';
 
@@ -6,8 +6,12 @@ import { trapTab } from './ui/a11y';
   selector: 'app-confirm-dialog',
   templateUrl: './confirm-dialog.html',
 })
-export class ConfirmDialog {
+export class ConfirmDialog implements AfterViewInit {
   protected readonly store = inject(BoardStore);
+
+  ngAfterViewInit(): void {
+    setTimeout(() => document.getElementById('confirm-cancel')?.focus(), 0);
+  }
 
   protected onKeydown(event: KeyboardEvent) {
     if (event.key === 'Escape') {

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, inject, signal } from '@angular/core';
 import { LABEL_COLORS, LABEL_COLOR_LABEL, type LabelColor } from './core/board-state';
 import { BoardStore } from './core/board-store';
 import { trapTab } from './ui/a11y';
@@ -9,12 +9,16 @@ import { Icon } from './icon';
   imports: [Icon],
   templateUrl: './label-dialog.html',
 })
-export class LabelDialog {
+export class LabelDialog implements AfterViewInit {
   protected readonly store = inject(BoardStore);
   protected readonly colors = LABEL_COLORS;
   protected readonly colorLabel = LABEL_COLOR_LABEL;
   protected readonly name = signal('');
   protected readonly color = signal<LabelColor>('teal');
+
+  ngAfterViewInit(): void {
+    setTimeout(() => document.getElementById('nova-etiqueta')?.focus(), 0);
+  }
 
   protected close() {
     this.store.setLabelsOpen(false);
