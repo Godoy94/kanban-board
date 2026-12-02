@@ -1,0 +1,40 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verificar:
+    name: ${{ matrix.nome }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: Angular
+            pasta: angular
+            lint: false
+          - nome: React
+            pasta: react
+            lint: true
+          - nome: Vue
+            pasta: vue
+            lint: false
+    defaults:
+      run:
+        working-directory: ${{ matrix.pasta }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.pasta }}/package-lock.json
+      - run: npm ci
+      - name: Lint
+        if: matrix.lint
+        run: npm run lint
+      - run: npm test
+      - run: npm run build
